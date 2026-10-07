@@ -27,4 +27,8 @@ public class StreamElementsDataRepository {
     log.debug("Update session data", Map.of("recipientId", recipientId));
     sessions.put(recipientId, data);
   }
+
+  public Map<String, StreamElementsData> findAll() {
+    return new java.util.HashMap<>(sessions);
+  }
 }

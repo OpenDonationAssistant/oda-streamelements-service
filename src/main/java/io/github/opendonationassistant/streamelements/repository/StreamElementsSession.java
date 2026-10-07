@@ -138,9 +138,21 @@ public class StreamElementsSession {
     Amount tip,
     String message
   ) {
-    this.data = data.withTipLatest(
-      new StreamElementsData.Tip(name, tip.getMajor().longValue())
-    );
+    long amount = tip.getMajor().longValue();
+    this.data = data
+      .withTipLatest(new StreamElementsData.Tip(name, amount))
+      .withTipSession(
+        new StreamElementsData.Tip(
+          "",
+          data.tipSession().amount() + amount
+        )
+      )
+      .withTipWeek(
+        new StreamElementsData.Tip("", data.tipWeek().amount() + amount)
+      )
+      .withTipMonth(
+        new StreamElementsData.Tip("", data.tipMonth().amount() + amount)
+      );
     this.save();
     return facade.sendEvent(
       recipientId,
@@ -149,14 +161,19 @@ public class StreamElementsSession {
           "tip-latest",
           Payload.empty()
             .withName(name)
-            .withAmount(tip.getMajor().longValue())
+            .withAmount(amount)
             .withMessage(message)
         )
       )
     );
   }
 
-  public void save() {
+  public void streamStarted() {
+    this.data = data.withTipSession(new StreamElementsData.Tip("", 0L));
+    this.save();
+  }
+
+  private void save() {
     repository.update(recipientId, data);
   }
 }

@@ -4,6 +4,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import io.github.opendonationassistant.commons.Amount;
@@ -82,13 +83,7 @@ public class StreamElementsSessionTest {
     }
   }
 
-  private static final StreamElementsData EMPTY = new StreamElementsData(
-    new StreamElementsData.Tip("", 0L),
-    new StreamElementsData.Tip("", 0L),
-    null,
-    null,
-    null
-  );
+  private static final StreamElementsData EMPTY = StreamElementsData.empty();
 
   @Test
   void setFollowLatest_shouldPersistAndPublishFollowerEvent() {
@@ -168,7 +163,11 @@ public class StreamElementsSessionTest {
 
     verify(repository).update(
       "recipient-1",
-      EMPTY.withTipLatest(new StreamElementsData.Tip("nick", 500L))
+      EMPTY
+        .withTipLatest(new StreamElementsData.Tip("nick", 500L))
+        .withTipSession(new StreamElementsData.Tip("", 500L))
+        .withTipWeek(new StreamElementsData.Tip("", 500L))
+        .withTipMonth(new StreamElementsData.Tip("", 500L))
     );
     verify(facade).sendEvent(
       "recipient-1",
@@ -179,6 +178,65 @@ public class StreamElementsSessionTest {
         )
       )
     );
+  }
+
+  @Test
+  void setTipsLatest_shouldAccumulateSessionWeekAndMonth() {
+    allowEvents();
+    var session = newSession();
+
+    session.setTipsLatest("nick", new Amount(500, 0, "RUB"), "msg");
+    session.setTipsLatest("nick", new Amount(250, 0, "RUB"), "msg");
+
+    verify(repository).update(
+      "recipient-1",
+      EMPTY
+        .withTipLatest(new StreamElementsData.Tip("nick", 250L))
+        .withTipSession(new StreamElementsData.Tip("", 750L))
+        .withTipWeek(new StreamElementsData.Tip("", 750L))
+        .withTipMonth(new StreamElementsData.Tip("", 750L))
+    );
+    verify(facade).sendEvent(
+      "recipient-1",
+      new Event(
+        new Detail(
+          "tip-latest",
+          Payload.empty().withName("nick").withAmount(500L).withMessage("msg")
+        )
+      )
+    );
+    verify(facade).sendEvent(
+      "recipient-1",
+      new Event(
+        new Detail(
+          "tip-latest",
+          Payload.empty().withName("nick").withAmount(250L).withMessage("msg")
+        )
+      )
+    );
+    verifyNoMoreInteractions(facade);
+  }
+
+  @Test
+  void streamStarted_shouldResetSessionAndEmitNoEvent() {
+    var started = EMPTY
+      .withTipSession(new StreamElementsData.Tip("", 500L))
+      .withTipWeek(new StreamElementsData.Tip("", 750L))
+      .withTipMonth(new StreamElementsData.Tip("", 1000L));
+    var session = new StreamElementsSession(
+      "recipient-1",
+      started,
+      repository,
+      facade
+    );
+
+    session.streamStarted();
+
+    verify(repository).update(
+      "recipient-1",
+      started.withTipSession(new StreamElementsData.Tip("", 0L))
+    );
+    verifyNoInteractions(facade);
   }
 
   @Test

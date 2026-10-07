@@ -30,6 +30,8 @@ public class EventsListener {
         "event.TwitchChannelSubscriptionMessageEvent",
         EventsListener.QUEUE,
         "event.TwitchChannelRaidEvent",
+        EventsListener.QUEUE,
+        "event.TwitchStreamStartedEvent",
         EventsListener.QUEUE
       )
     )

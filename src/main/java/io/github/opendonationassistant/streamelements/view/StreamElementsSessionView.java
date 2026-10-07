@@ -19,12 +19,22 @@ public record StreamElementsSessionView(Channel channel, ViewSession session) {
     public static ViewSession of(
       io.github.opendonationassistant.streamelements.repository.StreamElementsSession session
     ) {
+      // TODO is it really necessary to check for null here?
       return new ViewSession(
         new ViewData(
           Optional.ofNullable(ViewTip.of(session.data().tipLatest())).orElseGet(
             () -> new ViewTip("", 0L)
           ),
           Optional.ofNullable(ViewTip.of(session.data().tipGoal())).orElseGet(
+            () -> new ViewTip("", 0L)
+          ),
+          Optional.ofNullable(ViewTip.of(session.data().tipSession())).orElseGet(
+            () -> new ViewTip("", 0L)
+          ),
+          Optional.ofNullable(ViewTip.of(session.data().tipWeek())).orElseGet(
+            () -> new ViewTip("", 0L)
+          ),
+          Optional.ofNullable(ViewTip.of(session.data().tipMonth())).orElseGet(
             () -> new ViewTip("", 0L)
           ),
           ViewFollower.of(session.data().followerLatest()),
@@ -39,6 +49,9 @@ public record StreamElementsSessionView(Channel channel, ViewSession session) {
   public static record ViewData(
     @JsonProperty("tip-latest") ViewTip tipLatest,
     @JsonProperty("tip-goal") ViewTip tipGoal,
+    @JsonProperty("tip-session") ViewTip tipSession,
+    @JsonProperty("tip-week") ViewTip tipWeek,
+    @JsonProperty("tip-month") ViewTip tipMonth,
     @Nullable @JsonProperty("follower-latest") ViewFollower followerLatest,
     @Nullable @JsonProperty(
       "subscriber-latest"

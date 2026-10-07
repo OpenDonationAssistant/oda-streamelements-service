@@ -7,6 +7,9 @@ import org.jspecify.annotations.Nullable;
 public record StreamElementsData(
   Tip tipGoal,
   Tip tipLatest,
+  Tip tipSession,
+  Tip tipWeek,
+  Tip tipMonth,
   @Nullable Follower followerLatest,
   @Nullable Subscriber subscriberLatest,
   @Nullable Raid raidLatest
@@ -15,6 +18,9 @@ public record StreamElementsData(
     return new StreamElementsData(
       tipGoal,
       tipLatest,
+      tipSession,
+      tipWeek,
+      tipMonth,
       followerLatest,
       subscriberLatest,
       raidLatest
@@ -24,6 +30,45 @@ public record StreamElementsData(
     return new StreamElementsData(
       tipGoal,
       tipLatest,
+      tipSession,
+      tipWeek,
+      tipMonth,
+      followerLatest,
+      subscriberLatest,
+      raidLatest
+    );
+  }
+  public StreamElementsData withTipSession(Tip tipSession) {
+    return new StreamElementsData(
+      tipGoal,
+      tipLatest,
+      tipSession,
+      tipWeek,
+      tipMonth,
+      followerLatest,
+      subscriberLatest,
+      raidLatest
+    );
+  }
+  public StreamElementsData withTipWeek(Tip tipWeek) {
+    return new StreamElementsData(
+      tipGoal,
+      tipLatest,
+      tipSession,
+      tipWeek,
+      tipMonth,
+      followerLatest,
+      subscriberLatest,
+      raidLatest
+    );
+  }
+  public StreamElementsData withTipMonth(Tip tipMonth) {
+    return new StreamElementsData(
+      tipGoal,
+      tipLatest,
+      tipSession,
+      tipWeek,
+      tipMonth,
       followerLatest,
       subscriberLatest,
       raidLatest
@@ -33,6 +78,9 @@ public record StreamElementsData(
     return new StreamElementsData(
       tipGoal,
       tipLatest,
+      tipSession,
+      tipWeek,
+      tipMonth,
       followerLatest,
       subscriberLatest,
       raidLatest
@@ -42,6 +90,9 @@ public record StreamElementsData(
     return new StreamElementsData(
       tipGoal,
       tipLatest,
+      tipSession,
+      tipWeek,
+      tipMonth,
       followerLatest,
       subscriberLatest,
       raidLatest
@@ -51,9 +102,25 @@ public record StreamElementsData(
     return new StreamElementsData(
       tipGoal,
       tipLatest,
+      tipSession,
+      tipWeek,
+      tipMonth,
       followerLatest,
       subscriberLatest,
       raidLatest
+    );
+  }
+
+  public static StreamElementsData empty() {
+    return new StreamElementsData(
+      new Tip("", 0L),
+      new Tip("", 0L),
+      new Tip("", 0L),
+      new Tip("", 0L),
+      new Tip("", 0L),
+      null,
+      null,
+      null
     );
   }
 

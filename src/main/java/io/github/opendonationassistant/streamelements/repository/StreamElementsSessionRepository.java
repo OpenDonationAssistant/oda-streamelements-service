@@ -54,13 +54,7 @@ public class StreamElementsSessionRepository {
   public CompletableFuture<StreamElementsSession> createSession(
     String recipientId
   ) {
-    var data = new StreamElementsData(
-      new StreamElementsData.Tip("", 0L),
-      new StreamElementsData.Tip("", 0L),
-      null,
-      null,
-      null
-    );
+    var data = StreamElementsData.empty();
     sessions.update(recipientId, data);
     var session = convert(recipientId, data);
     return applyWidgetConfig(recipientId, session).thenApply(it -> session);
