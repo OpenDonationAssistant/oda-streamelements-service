@@ -1,8 +1,8 @@
 package io.github.opendonationassistant.streamelements.repository;
 
 import io.github.opendonationassistant.commons.logging.ODALogger;
+import io.github.opendonationassistant.events.widget.WidgetRPC.WidgetConfigRequest;
 import io.github.opendonationassistant.streamelements.WidgetConfigClient;
-import io.github.opendonationassistant.streamelements.WidgetConfigClient.WidgetConfigRequest;
 import io.github.opendonationassistant.streamelements.WidgetFacade;
 import io.micronaut.scheduling.TaskExecutors;
 import jakarta.inject.Inject;

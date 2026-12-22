@@ -73,6 +73,7 @@ class TwitchRaidHandlerTest {
     return new TwitchChannelRaidEvent(
       "id-1",
       "recipient-1",
+      "from-channel-1",
       fromChannelName,
       viewerCount
     );

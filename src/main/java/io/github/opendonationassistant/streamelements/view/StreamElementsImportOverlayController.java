@@ -10,39 +10,28 @@ import io.micronaut.http.HttpStatus;
 import io.micronaut.http.annotation.Body;
 import io.micronaut.http.annotation.Controller;
 import io.micronaut.http.annotation.Post;
-import io.micronaut.scheduling.TaskExecutors;
 import io.micronaut.security.annotation.Secured;
 import io.micronaut.security.authentication.Authentication;
 import io.micronaut.security.rules.SecurityRule;
 import io.micronaut.serde.annotation.Serdeable;
 import jakarta.inject.Inject;
-import jakarta.inject.Named;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutorService;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ExecutionException;
 
-/**
- * Imports a StreamElements overlay (given its browser-source URL and an ODA
- * token id) as a new ODA `canvas` widget.
- *
- * <p>The blocking StreamElements/Rabbit work runs on Micronaut's blocking
- * executor so the Netty event loop is never stalled.
- */
 @Controller
 public class StreamElementsImportOverlayController extends BaseController {
 
   private final StreamElementsOverlayClient client;
   private final OverlayWidgetImporter importer;
-  private final ExecutorService blockingExecutor;
 
   @Inject
   public StreamElementsImportOverlayController(
     StreamElementsOverlayClient client,
-    OverlayWidgetImporter importer,
-    @Named(TaskExecutors.BLOCKING) ExecutorService blockingExecutor
+    OverlayWidgetImporter importer
   ) {
     this.client = client;
     this.importer = importer;
-    this.blockingExecutor = blockingExecutor;
   }
 
   @Post("/streamelements/import-overlay")
@@ -57,34 +46,59 @@ public class StreamElementsImportOverlayController extends BaseController {
         HttpResponse.<OverlayWidgetImportResult>unauthorized()
       );
     }
-    return CompletableFuture.supplyAsync(
-      () -> importFor(ownerId.get(), request),
-      blockingExecutor
+    final CompletableFuture<String> overlay;
+    try {
+      overlay = client.fetchOverlay(
+        request.url(),
+        ownerId.get(),
+        request.tokenId()
+      );
+    } catch (RuntimeException exception) {
+      return CompletableFuture.completedFuture(failure(exception));
+    }
+    return overlay
+      .thenCompose(json ->
+        importer.createWidget(json, ownerId.get(), request.tokenId())
+      )
+      .handle((result, error) -> {
+        if (error == null) {
+          return HttpResponse.ok(result);
+        }
+        var cause = unwrap(error);
+        if (cause instanceof RuntimeException runtimeException) {
+          return failure(runtimeException);
+        }
+        if (cause instanceof Error fatal) {
+          throw fatal;
+        }
+        throw new CompletionException(cause);
+      });
+  }
+
+  private HttpResponse<OverlayWidgetImportResult> failure(
+    RuntimeException cause
+  ) {
+    if (cause instanceof InvalidOverlayUrlException) {
+      return HttpResponse.<OverlayWidgetImportResult>badRequest();
+    }
+    if (cause instanceof StreamElementsOverlayClient.SeTokenUnavailableException) {
+      return HttpResponse.<OverlayWidgetImportResult>unauthorized();
+    }
+    return HttpResponse.<OverlayWidgetImportResult>status(
+      HttpStatus.BAD_GATEWAY
     );
   }
 
-  private HttpResponse<OverlayWidgetImportResult> importFor(
-    String recipientId,
-    ImportOverlayRequest request
-  ) {
-    try {
-      var overlayJson = client.fetchOverlay(
-        request.url(),
-        recipientId,
-        request.tokenId()
-      );
-      return HttpResponse.ok(
-        importer.createWidget(overlayJson, recipientId, request.tokenId())
-      );
-    } catch (InvalidOverlayUrlException exception) {
-      return HttpResponse.<OverlayWidgetImportResult>badRequest();
-    } catch (StreamElementsOverlayClient.SeTokenUnavailableException exception) {
-      return HttpResponse.<OverlayWidgetImportResult>unauthorized();
-    } catch (RuntimeException exception) {
-      return HttpResponse.<OverlayWidgetImportResult>status(
-        HttpStatus.BAD_GATEWAY
-      );
+  private static Throwable unwrap(Throwable error) {
+    var cause = error;
+    while (
+      (cause instanceof CompletionException ||
+        cause instanceof ExecutionException) &&
+      cause.getCause() != null
+    ) {
+      cause = cause.getCause();
     }
+    return cause;
   }
 
   @Serdeable

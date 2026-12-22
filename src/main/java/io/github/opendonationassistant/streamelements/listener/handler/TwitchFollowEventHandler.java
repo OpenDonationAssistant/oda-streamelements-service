@@ -4,11 +4,14 @@ import io.github.opendonationassistant.events.AbstractMessageHandler;
 import io.github.opendonationassistant.events.twitch.events.TwitchChannelFollowEvent;
 import io.github.opendonationassistant.streamelements.repository.StreamElementsSessionRepository;
 import io.micronaut.serde.ObjectMapper;
+import io.micronaut.validation.Validated;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import jakarta.validation.Valid;
 import java.io.IOException;
 
 @Singleton
+@Validated
 public class TwitchFollowEventHandler
   extends AbstractMessageHandler<TwitchChannelFollowEvent> {
 
@@ -24,7 +27,7 @@ public class TwitchFollowEventHandler
   }
 
   @Override
-  public void handle(TwitchChannelFollowEvent event) throws IOException {
+  public void handle(@Valid TwitchChannelFollowEvent event) throws IOException {
     final var recipientId = event.recipientId();
     if (recipientId == null) {
       return;

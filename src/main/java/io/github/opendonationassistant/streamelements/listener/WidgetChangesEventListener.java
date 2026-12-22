@@ -5,7 +5,9 @@ import io.github.opendonationassistant.rabbit.Exchange;
 import io.github.opendonationassistant.streamelements.repository.StreamElementsSessionRepository;
 import io.micronaut.rabbitmq.annotation.Queue;
 import io.micronaut.rabbitmq.annotation.RabbitListener;
+import io.micronaut.validation.Validated;
 import jakarta.inject.Inject;
+import jakarta.validation.Valid;
 import java.io.IOException;
 import java.util.Map;
 
@@ -29,7 +31,8 @@ public class WidgetChangesEventListener {
   }
 
   @Queue(QUEUE_NAME)
-  public void handle(WidgetChangedEvent event) throws IOException {
+  @Validated
+  public void handle(@Valid WidgetChangedEvent event) throws IOException {
     var widget = event.widget();
     if (widget == null) {
       return;

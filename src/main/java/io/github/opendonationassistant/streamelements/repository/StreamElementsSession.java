@@ -1,11 +1,11 @@
 package io.github.opendonationassistant.streamelements.repository;
 
 import io.github.opendonationassistant.commons.Amount;
+import io.github.opendonationassistant.events.streamelements.StreamElementsEvent;
+import io.github.opendonationassistant.events.streamelements.StreamElementsEvent.Detail;
+import io.github.opendonationassistant.events.streamelements.StreamElementsEvent.Payload;
 import io.github.opendonationassistant.events.widget.Widget;
 import io.github.opendonationassistant.streamelements.WidgetFacade;
-import io.github.opendonationassistant.streamelements.WidgetFacade.Detail;
-import io.github.opendonationassistant.streamelements.WidgetFacade.Event;
-import io.github.opendonationassistant.streamelements.WidgetFacade.Payload;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -91,7 +91,9 @@ public class StreamElementsSession {
     this.save();
     return facade.sendEvent(
       recipientId,
-      new Event(new Detail("follower-latest", Payload.empty().withName(name)))
+      new StreamElementsEvent(
+        new Detail("follower-latest", Payload.empty().withName(name))
+      )
     );
   }
 
@@ -102,7 +104,7 @@ public class StreamElementsSession {
     this.save();
     return facade.sendEvent(
       recipientId,
-      new Event(
+      new StreamElementsEvent(
         new Detail(
           "subscriber-latest",
           Payload.empty()
@@ -118,7 +120,7 @@ public class StreamElementsSession {
     this.save();
     return facade.sendEvent(
       recipientId,
-      new Event(
+      new StreamElementsEvent(
         new Detail(
           "raid-latest",
           Payload.empty()
@@ -156,7 +158,7 @@ public class StreamElementsSession {
     this.save();
     return facade.sendEvent(
       recipientId,
-      new Event(
+      new StreamElementsEvent(
         new Detail(
           "tip-latest",
           Payload.empty()

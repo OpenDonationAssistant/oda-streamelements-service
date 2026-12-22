@@ -2,9 +2,9 @@ package io.github.opendonationassistant.streamelements.overlay;
 
 import com.fasterxml.uuid.Generators;
 import io.github.opendonationassistant.commons.logging.ODALogger;
+import io.github.opendonationassistant.events.files.FilesCommand.UploadFileCommand;
 import io.github.opendonationassistant.rabbit.RabbitClient;
 import io.micronaut.context.annotation.Value;
-import io.micronaut.serde.annotation.Serdeable;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import java.net.URI;
@@ -209,11 +209,4 @@ public class OverlayAssets {
       return "";
     }
   }
-
-  @Serdeable
-  public record UploadFileCommand(
-    String recipientId,
-    byte[] content,
-    String filename
-  ) {}
 }

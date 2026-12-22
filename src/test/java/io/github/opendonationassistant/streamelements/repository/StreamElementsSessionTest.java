@@ -8,11 +8,11 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import io.github.opendonationassistant.commons.Amount;
+import io.github.opendonationassistant.events.streamelements.StreamElementsEvent;
+import io.github.opendonationassistant.events.streamelements.StreamElementsEvent.Detail;
+import io.github.opendonationassistant.events.streamelements.StreamElementsEvent.Payload;
 import io.github.opendonationassistant.events.widget.WidgetChangedEvent;
 import io.github.opendonationassistant.streamelements.WidgetFacade;
-import io.github.opendonationassistant.streamelements.WidgetFacade.Detail;
-import io.github.opendonationassistant.streamelements.WidgetFacade.Event;
-import io.github.opendonationassistant.streamelements.WidgetFacade.Payload;
 import io.micronaut.serde.ObjectMapper;
 import java.io.IOException;
 import java.util.concurrent.CompletableFuture;
@@ -98,7 +98,7 @@ public class StreamElementsSessionTest {
     );
     verify(facade).sendEvent(
       "recipient-1",
-      new Event(
+      new StreamElementsEvent(
         new Detail("follower-latest", Payload.empty().withName("follower"))
       )
     );
@@ -125,7 +125,7 @@ public class StreamElementsSessionTest {
     );
     verify(facade).sendEvent(
       "recipient-1",
-      new Event(
+      new StreamElementsEvent(
         new Detail(
           "subscriber-latest",
           Payload.empty().withName("sub").withMessage("msg")
@@ -145,7 +145,7 @@ public class StreamElementsSessionTest {
     verify(repository).update("recipient-1", EMPTY.withRaidLatest(raid));
     verify(facade).sendEvent(
       "recipient-1",
-      new Event(
+      new StreamElementsEvent(
         new Detail(
           "raid-latest",
           Payload.empty().withName("raider").withAmount(42L)
@@ -171,7 +171,7 @@ public class StreamElementsSessionTest {
     );
     verify(facade).sendEvent(
       "recipient-1",
-      new Event(
+      new StreamElementsEvent(
         new Detail(
           "tip-latest",
           Payload.empty().withName("nick").withAmount(500L).withMessage("msg")
@@ -198,7 +198,7 @@ public class StreamElementsSessionTest {
     );
     verify(facade).sendEvent(
       "recipient-1",
-      new Event(
+      new StreamElementsEvent(
         new Detail(
           "tip-latest",
           Payload.empty().withName("nick").withAmount(500L).withMessage("msg")
@@ -207,7 +207,7 @@ public class StreamElementsSessionTest {
     );
     verify(facade).sendEvent(
       "recipient-1",
-      new Event(
+      new StreamElementsEvent(
         new Detail(
           "tip-latest",
           Payload.empty().withName("nick").withAmount(250L).withMessage("msg")

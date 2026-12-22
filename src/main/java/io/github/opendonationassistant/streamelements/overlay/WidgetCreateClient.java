@@ -1,11 +1,10 @@
 package io.github.opendonationassistant.streamelements.overlay;
 
+import io.github.opendonationassistant.events.widget.WidgetDto;
+import io.github.opendonationassistant.events.widget.WidgetRPC.CreateWidgetRequest;
 import io.micronaut.rabbitmq.annotation.Binding;
 import io.micronaut.rabbitmq.annotation.RabbitClient;
 import io.micronaut.rabbitmq.annotation.RabbitProperty;
-import io.micronaut.serde.annotation.Serdeable;
-import java.util.List;
-import java.util.Map;
 
 /**
  * RPC client for oda-widgets-service `CreateWidgetRequestHandler`
@@ -19,22 +18,5 @@ public interface WidgetCreateClient {
   String QUEUE_NAME = "widget.create-request";
 
   @Binding(QUEUE_NAME)
-  CreatedWidget create(CreateWidgetRequest request);
-
-  @Serdeable
-  record CreateWidgetRequest(String type, String recipientId) {}
-
-  /** Mirrors oda-widgets-service `WidgetDto`; only {@link #id()} is consumed. */
-  @Serdeable
-  record CreatedWidget(
-    String id,
-    String type,
-    Integer sortOrder,
-    String name,
-    String ownerId,
-    Map<String, Object> config,
-    boolean enabled,
-    boolean deleted,
-    List<String> tags
-  ) {}
+  WidgetDto create(CreateWidgetRequest request);
 }

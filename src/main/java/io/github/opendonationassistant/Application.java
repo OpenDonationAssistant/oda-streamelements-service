@@ -1,8 +1,11 @@
 package io.github.opendonationassistant;
 
+import io.github.opendonationassistant.commons.BlockingExecutor;
 import io.github.opendonationassistant.rabbit.AMQPConfiguration;
+import io.github.opendonationassistant.rabbit.AsyncTokenRPC;
 import io.github.opendonationassistant.rabbit.Exchange;
 import io.github.opendonationassistant.rabbit.RabbitClient;
+import io.github.opendonationassistant.rabbit.TokenRPC;
 import io.github.opendonationassistant.streamelements.listener.EventsListener;
 import io.github.opendonationassistant.streamelements.listener.WidgetChangesEventListener;
 import io.micronaut.context.annotation.Factory;
@@ -65,5 +68,13 @@ public class Application {
   @Named("commands")
   public RabbitClient commandsFacade(ChannelPool pool, ObjectMapper mapper) {
     return new RabbitClient(pool, mapper, "commands");
+  }
+
+  @Singleton
+  public AsyncTokenRPC asyncTokenRpc(
+    TokenRPC tokenRPC,
+    BlockingExecutor blockingExecutor
+  ) {
+    return new AsyncTokenRPC(tokenRPC, blockingExecutor);
   }
 }

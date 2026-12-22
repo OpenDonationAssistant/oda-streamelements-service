@@ -1,6 +1,8 @@
 package io.github.opendonationassistant.streamelements.view;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -15,8 +17,9 @@ import io.micronaut.http.HttpStatus;
 import io.micronaut.security.authentication.Authentication;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ExecutionException;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
@@ -31,13 +34,8 @@ class StreamElementsImportOverlayControllerTest {
   private final OverlayWidgetImporter importer = mock(
     OverlayWidgetImporter.class
   );
-  private final ExecutorService blockingExecutor = ForkJoinPool.commonPool();
   private final StreamElementsImportOverlayController controller =
-    new StreamElementsImportOverlayController(
-      client,
-      importer,
-      blockingExecutor
-    );
+    new StreamElementsImportOverlayController(client, importer);
   private final StreamElementsImportOverlayController.ImportOverlayRequest request =
     new StreamElementsImportOverlayController.ImportOverlayRequest(
       OVERLAY_URL,
@@ -46,7 +44,9 @@ class StreamElementsImportOverlayControllerTest {
 
   @Test
   void importOverlay_returnsCreatedWidgetResult() {
-    when(client.fetchOverlay(OVERLAY_URL, "user", "token-1")).thenReturn("{}");
+    when(client.fetchOverlay(OVERLAY_URL, "user", "token-1")).thenReturn(
+      CompletableFuture.completedFuture("{}")
+    );
     var warning = new ConversionWarning(
       "25",
       "chat",
@@ -55,7 +55,9 @@ class StreamElementsImportOverlayControllerTest {
       "placeholder"
     );
     when(importer.createWidget("{}", "user", "token-1")).thenReturn(
-      new OverlayWidgetImportResult("widget-1", List.of(warning))
+      CompletableFuture.completedFuture(
+        new OverlayWidgetImportResult("widget-1", List.of(warning))
+      )
     );
 
     var response = controller.importOverlay(request, auth("user")).join();
@@ -73,7 +75,7 @@ class StreamElementsImportOverlayControllerTest {
   }
 
   @Test
-  void importOverlay_returnsBadRequestForInvalidUrl() {
+  void importOverlay_returnsBadRequestWhenUrlIsRejectedSynchronously() {
     when(client.fetchOverlay(any(), any(), any())).thenThrow(
       new InvalidOverlayUrlException("bad url")
     );
@@ -85,10 +87,28 @@ class StreamElementsImportOverlayControllerTest {
   }
 
   @Test
+  void importOverlay_returnsBadRequestForFailedOverlayFuture() {
+    when(client.fetchOverlay(any(), any(), any())).thenReturn(
+      CompletableFuture.failedFuture(
+        new InvalidOverlayUrlException("bad url")
+      )
+    );
+
+    var response = controller.importOverlay(request, auth("user")).join();
+
+    assertEquals(HttpStatus.BAD_REQUEST, response.getStatus());
+    verifyNoInteractions(importer);
+  }
+
+  @Test
   void importOverlay_returnsBadGatewayWhenConversionFails() {
-    when(client.fetchOverlay(any(), any(), any())).thenReturn("{}");
-    when(importer.createWidget(any(), any(), any())).thenThrow(
-      new IllegalArgumentException("unparseable overlay json")
+    when(client.fetchOverlay(any(), any(), any())).thenReturn(
+      CompletableFuture.completedFuture("{}")
+    );
+    when(importer.createWidget(any(), any(), any())).thenReturn(
+      CompletableFuture.failedFuture(
+        new IllegalArgumentException("unparseable overlay json")
+      )
     );
 
     var response = controller.importOverlay(request, auth("user")).join();
@@ -98,8 +118,28 @@ class StreamElementsImportOverlayControllerTest {
 
   @Test
   void importOverlay_returnsUnauthorizedWhenTokenUnavailable() {
-    when(client.fetchOverlay(any(), any(), any())).thenThrow(
-      new StreamElementsOverlayClient.SeTokenUnavailableException("no token")
+    when(client.fetchOverlay(any(), any(), any())).thenReturn(
+      CompletableFuture.failedFuture(
+        new StreamElementsOverlayClient.SeTokenUnavailableException("no token")
+      )
+    );
+
+    var response = controller.importOverlay(request, auth("user")).join();
+
+    assertEquals(HttpStatus.UNAUTHORIZED, response.getStatus());
+    verifyNoInteractions(importer);
+  }
+
+  @Test
+  void importOverlay_unwrapsExecutionExceptionBeforeMapping() {
+    when(client.fetchOverlay(any(), any(), any())).thenReturn(
+      CompletableFuture.failedFuture(
+        new ExecutionException(
+          new StreamElementsOverlayClient.SeTokenUnavailableException(
+            "no token"
+          )
+        )
+      )
     );
 
     var response = controller.importOverlay(request, auth("user")).join();
@@ -110,14 +150,28 @@ class StreamElementsImportOverlayControllerTest {
 
   @Test
   void importOverlay_returnsBadGatewayForUpstreamFailure() {
-    when(client.fetchOverlay(any(), any(), any())).thenThrow(
-      new IllegalStateException("upstream down")
+    when(client.fetchOverlay(any(), any(), any())).thenReturn(
+      CompletableFuture.failedFuture(new IllegalStateException("upstream down"))
     );
 
     var response = controller.importOverlay(request, auth("user")).join();
 
     assertEquals(HttpStatus.BAD_GATEWAY, response.getStatus());
     verifyNoInteractions(importer);
+  }
+
+  @Test
+  void importOverlay_doesNotTurnErrorsIntoResponses() {
+    when(client.fetchOverlay(any(), any(), any())).thenReturn(
+      CompletableFuture.failedFuture(new AssertionError("boom"))
+    );
+
+    var error = assertThrows(
+      CompletionException.class,
+      () -> controller.importOverlay(request, auth("user")).join()
+    );
+
+    assertInstanceOf(AssertionError.class, error.getCause());
   }
 
   private static Authentication auth(@Nullable String username) {

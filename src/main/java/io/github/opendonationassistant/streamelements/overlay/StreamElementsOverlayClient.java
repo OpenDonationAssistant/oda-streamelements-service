@@ -1,6 +1,8 @@
 package io.github.opendonationassistant.streamelements.overlay;
 
+import io.github.opendonationassistant.commons.BlockingExecutor;
 import io.github.opendonationassistant.commons.logging.ODALogger;
+import io.github.opendonationassistant.rabbit.AsyncTokenRPC;
 import io.github.opendonationassistant.rabbit.TokenRPC;
 import io.github.opendonationassistant.streamelements.overlay.StreamElementsOverlayApi.Channel;
 import io.micronaut.http.HttpHeaders;
@@ -12,67 +14,70 @@ import io.micronaut.http.client.exceptions.HttpClientResponseException;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Orchestrates StreamElements access: resolves an ODA-stored StreamElements
- * token via {@link TokenRPC}, resolves the account/channel id with
- * {@code GET /channels/me}, retrieves the raw overlay JSON, and downloads
- * protected assets. The token is secret material and is never logged or placed
- * in the {@link ODALogger} context.
- */
 @Singleton
 public class StreamElementsOverlayClient {
 
   private final ODALogger log = new ODALogger(this);
   private final StreamElementsOverlayApi api;
-  private final TokenRPC tokenRpc;
+  private final AsyncTokenRPC tokenRpc;
   private final HttpClient httpClient;
+  private final BlockingExecutor blockingExecutor;
 
   @Inject
   public StreamElementsOverlayClient(
     StreamElementsOverlayApi api,
-    TokenRPC tokenRpc,
-    HttpClient httpClient
+    AsyncTokenRPC tokenRpc,
+    HttpClient httpClient,
+    BlockingExecutor blockingExecutor
   ) {
     this.api = api;
     this.tokenRpc = tokenRpc;
     this.httpClient = httpClient;
+    this.blockingExecutor = blockingExecutor;
   }
 
-  public String fetchOverlay(
+  public CompletableFuture<String> fetchOverlay(
     String overlayUrl,
     String recipientId,
     String tokenId
   ) {
     var overlayId = SeOverlayUrl.parse(overlayUrl);
-    var token = resolveToken(recipientId, tokenId);
-    var authorization = "Bearer " + token;
-    var channelId = resolveChannelId(authorization);
-    log.info(
-      "Fetching StreamElements overlay",
-      Map.of("recipientId", recipientId, "overlayId", overlayId)
+    return resolveToken(recipientId, tokenId).thenCompose(token ->
+      blockingExecutor.supply(() -> {
+        var authorization = "Bearer " + token;
+        var channelId = resolveChannelId(authorization);
+        log.info(
+          "Fetching StreamElements overlay",
+          Map.of("recipientId", recipientId, "overlayId", overlayId)
+        );
+        return api.overlay(authorization, channelId, overlayId);
+      })
     );
-    return api.overlay(authorization, channelId, overlayId);
   }
 
-  /** Resolves the StreamElements bearer token, failing when unavailable. */
-  public String resolveToken(String recipientId, String tokenId) {
-    var response = tokenRpc.token(
-      new TokenRPC.TokenRequest(recipientId, tokenId)
-    );
-    if (response == null) {
-      throw new SeTokenUnavailableException(
-        "StreamElements token RPC returned no response"
-      );
-    }
-    var token = response.token();
-    if (token == null || token.isBlank()) {
-      throw new SeTokenUnavailableException(
-        "StreamElements token is unavailable: " + response.message()
-      );
-    }
-    return token;
+  public CompletableFuture<String> resolveToken(
+    String recipientId,
+    String tokenId
+  ) {
+    return tokenRpc
+      .token(new TokenRPC.TokenRequest(recipientId, tokenId))
+      .thenApply(response -> {
+        if (response == null) {
+          throw new SeTokenUnavailableException(
+            "StreamElements token RPC returned no response"
+          );
+        }
+        var token = response.token();
+        if (token == null || token.isBlank()) {
+          throw new SeTokenUnavailableException(
+            "StreamElements token is unavailable: " + response.message()
+          );
+        }
+        return token;
+      });
   }
 
   /**

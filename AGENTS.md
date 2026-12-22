@@ -5,7 +5,7 @@
 **Mode:** regenerated (previous tracked AGENTS.md was deleted in the working tree)
 
 ## OVERVIEW
-Micronaut 5.0.2 / Java 25 Maven service (AGPL-3.0) in the Open Donation Assistant platform. Emulates the StreamElements API for streamers: consumes donation/twitch events from RabbitMQ, keeps per-recipient session state in an embedded Infinispan cache, and pushes tip/follow/subscriber/raid updates to streamer widgets over RabbitMQ. **This is Micronaut, not Spring Boot.**
+Micronaut 5.2.5 / Java 25 Maven service (AGPL-3.0) in the Open Donation Assistant platform. Emulates the StreamElements API for streamers: consumes donation/twitch events from RabbitMQ, keeps per-recipient session state in an embedded Infinispan cache, and pushes tip/follow/subscriber/raid updates to streamer widgets over RabbitMQ. **This is Micronaut, not Spring Boot.**
 
 ## STRUCTURE
 ```
